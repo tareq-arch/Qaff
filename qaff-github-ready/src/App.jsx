@@ -862,7 +862,7 @@ function Hero({ images }) {
   );
 }
 
-function Cats({ onCat, images }) {
+function Cats({ onCat, images, products, onSelect }) {
   const cats = [
     { name: "خلاطات", imgKey: "cat_خلاطات" },
     { name: "فرامات", imgKey: "cat_فرامات" },
@@ -873,13 +873,63 @@ function Cats({ onCat, images }) {
     { name: "هاند بلندر", imgKey: "cat_هاند_بلندر" },
     { name: "مكاوي", imgKey: "cat_مكاوي" },
   ];
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const matches = useMemo(() => {
+    if (!term) return [];
+    return (products || [])
+      .filter((p) => {
+        const hay = [p.name, p.brand, p.modelNumber, p.parentModel, p.sku, p.cat, p.feature1, p.feature2, p.feature3, p.feature4]
+          .filter(Boolean).join(" ").toLowerCase();
+        return hay.includes(term);
+      })
+      .slice(0, 7);
+  }, [products, term]);
+  const choose = (p) => {
+    setQuery("");
+    if (onSelect) onSelect(p);
+    else if (onCat) onCat(p.cat);
+  };
 
   return (
     <section className="py-14 sm:py-20 px-5 bg-white" style={{ direction: "rtl" }}>
       <div className="max-w-7xl mx-auto">
         <A>
           <p className="text-xs font-bold text-blue-500 tracking-wider mb-1.5 text-center">الأقسام</p>
-          <h2 className="text-2xl sm:text-3xl font-black text-gray-900 text-center mb-8">تصفّح حسب الفئة</h2>
+          <h2 className="text-2xl sm:text-3xl font-black text-gray-900 text-center mb-6">تصفّح حسب الفئة</h2>
+        </A>
+        <A delay={0.03}>
+          <div className="relative max-w-xl mx-auto mb-7">
+            <div className="relative">
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && matches[0]) choose(matches[0]); }}
+                placeholder="ابحث باسم المنتج، الماركة، أو رقم الموديل..."
+                className="w-full h-12 rounded-2xl border border-gray-200 bg-white px-5 pr-11 text-[14px] font-semibold text-gray-900 shadow-sm outline-none transition-all placeholder:text-gray-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+              />
+              <svg className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              {query && (
+                <button onClick={() => setQuery("")} className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 transition-colors flex items-center justify-center text-lg leading-none">×</button>
+              )}
+            </div>
+            {term && (
+              <div className="absolute z-30 mt-2 w-full rounded-2xl border border-gray-100 bg-white shadow-2xl shadow-blue-950/10 overflow-hidden">
+                {matches.length > 0 ? matches.map((p) => (
+                  <button key={p.id} onClick={() => choose(p)} className="w-full flex items-center gap-3 px-4 py-3 text-right hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0">
+                    {p.img && <img src={p.img} alt={p.name} className="w-11 h-11 rounded-xl object-contain bg-gray-50 flex-shrink-0" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-black text-gray-900 truncate">{p.name}</span>
+                      <span className="block text-[11px] font-bold text-gray-400 truncate">{[p.brand, p.modelNumber || p.sku, p.cat].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    {p.price && <span className="text-[13px] font-black text-blue-600 flex-shrink-0">${Number(p.price).toLocaleString()}</span>}
+                  </button>
+                )) : (
+                  <div className="px-4 py-5 text-center text-[13px] font-bold text-gray-400">لا توجد نتائج مطابقة</div>
+                )}
+              </div>
+            )}
+          </div>
         </A>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {cats.map((c, i) => {
@@ -933,7 +983,7 @@ function PGrid({ products, onSelect, title, sub, limit, action }) {
 
 function Strip() {
   return (
-    <section className="py-3 overflow-hidden" style={{ background: "linear-gradient(90deg, #1e3a8a, #3b82f6, #1e3a8a)" }}>
+    <section className="hidden md:block py-3 overflow-hidden" style={{ background: "linear-gradient(90deg, #1e3a8a, #3b82f6, #1e3a8a)" }}>
       <div className="flex items-center gap-10 animate-marquee whitespace-nowrap" style={{ direction: "rtl" }}>
         {[0, 1, 2].map((j) => (
           <div key={j} className="flex items-center gap-10">
@@ -1501,7 +1551,7 @@ function QaffApp() {
             <>
               <Hero images={images} />
               <Strip />
-              <Cats onCat={goShop} images={images} />
+              <Cats onCat={goShop} images={images} products={products} onSelect={pick} />
               <PGrid
                 products={products}
                 onSelect={pick}
